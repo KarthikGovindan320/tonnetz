@@ -17,26 +17,26 @@ Usage (training):
     est.train(train_examples, val_examples, epochs=50)
 """
 
-import os
-import sys
 import logging
-import numpy as np
-import torch
+import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional, Tuple
-from dataclasses import dataclass
+
+import numpy as np
+import torch
 
 # Ensure project root is on path
 sys.path.insert(0, str(Path(__file__).parent))
 
-from configs.config import PipelineConfig, VOCAB_SIZE
-from separation.separator import PianoSeparator
-from transcription.transcriber import KongTranscriber, NoteEvent, build_piano_roll
-from chord_estimation.features import FeatureExtractor, estimate_key_sequence
-from chord_estimation.estimator import TemplateChordEstimator, ChordPostProcessor
+from chord_estimation.estimator import ChordPostProcessor, TemplateChordEstimator
+from chord_estimation.features import FeatureExtractor
+from configs.config import PipelineConfig
+from evaluation.metrics import ChordEvaluator
 from models.chord_model import ChordEstimationModel
 from models.trainer import ChordModelTrainer
-from evaluation.metrics import ChordEvaluator
+from separation.separator import PianoSeparator
+from transcription.transcriber import KongTranscriber, NoteEvent
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +66,7 @@ class ChordEstimationResult:
         midi = pretty_midi.PrettyMIDI()
         inst = pretty_midi.Instrument(program=0, name='Chords')
 
-        from configs.config import CHORD_TEMPLATES, CHORD_QUALITIES, PITCH_CLASSES
+        from configs.config import CHORD_TEMPLATES, PITCH_CLASSES
         for seg in self.segments:
             if seg['chord'] == 'N':
                 continue
@@ -101,7 +101,7 @@ class ChordEstimationResult:
               f"Notes: {len(self.note_events)}  |  "
               f"Sep. confidence: {self.stem_confidence.mean():.2f}")
         print(f"{'='*55}")
-        for i, seg in enumerate(self.segments[:max_lines]):
+        for _i, seg in enumerate(self.segments[:max_lines]):
             bar  = '█' * int(seg['confidence'] * 20)
             print(f"  {seg['start']:6.2f}s – {seg['end']:6.2f}s   "
                   f"{seg['chord']:<14}  [{bar:<20}] {seg['confidence']:.2f}")
@@ -353,6 +353,7 @@ class PianoChordEstimator:
         Returns dict with features, targets, key_roots, key_modes.
         """
         import re
+
         from configs.config import CHORD2IDX, NO_CHORD_IDX
 
         # Load annotation

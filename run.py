@@ -24,9 +24,9 @@ Usage examples:
 """
 
 import argparse
+import json
 import logging
 import sys
-import json
 from pathlib import Path
 
 logging.basicConfig(
@@ -37,8 +37,8 @@ logging.basicConfig(
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from pipeline import PianoChordEstimator
 from configs.config import PipelineConfig
+from pipeline import PianoChordEstimator
 
 
 def cmd_infer(args):
@@ -84,7 +84,6 @@ def cmd_eval(args):
 
 
 def cmd_train(args):
-    import os
     config = PipelineConfig()
     est    = PianoChordEstimator(config)
 

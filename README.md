@@ -61,6 +61,22 @@ pip install piano-transcription-inference
 pip install mir_eval
 ```
 
+## Tests
+
+The unit tests cover chord-label parsing and the MIREX comparison functions, WCSR and segmentation
+rates, Krumhansl–Schmuckler key estimation, the template estimator, CRF Viterbi decoding (checked
+against brute force, including padded batches), the neural model's shapes, and the pitch-shift
+augmentation. They need only the lightweight stack, not Demucs or the transcription model:
+
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements-dev.txt
+pytest -q
+ruff check .
+```
+
+CI runs both on every push.
+
 ## Quick Start
 
 ### Inference (polyphonic mix)

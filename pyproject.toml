@@ -1,0 +1,17 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["__init__.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+# Every zip() here pairs arrays of equal length by construction.
+ignore = ["B905"]
+
+[tool.ruff.lint.per-file-ignores]
+# run.py puts the repo root on sys.path before importing the package modules.
+"run.py" = ["E402"]
+"chord_estimation/features.py" = ["E402"]

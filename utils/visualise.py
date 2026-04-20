@@ -5,17 +5,18 @@ Plotting helpers for pipeline debugging and result inspection.
 All functions are optional (require matplotlib) and degrade gracefully.
 """
 
-import numpy as np
 import logging
-from typing import List, Tuple, Optional
+from typing import List, Optional
+
+import numpy as np
 
 logger = logging.getLogger(__name__)
 
 try:
     import matplotlib
     matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
     import matplotlib.patches as mpatches
+    import matplotlib.pyplot as plt
     HAS_MPL = True
 except ImportError:
     HAS_MPL = False
@@ -53,7 +54,7 @@ def plot_chord_segments(
         logger.warning("matplotlib unavailable — skipping plot")
         return None
 
-    from configs.config import PITCH_CLASSES, CHORD_QUALITIES
+    from configs.config import PITCH_CLASSES
 
     n_rows = 2 if ref_segments else 1
     fig, axes = plt.subplots(n_rows, 1, figsize=(16, 3 * n_rows), squeeze=False)
@@ -79,7 +80,12 @@ def plot_chord_segments(
 
             # Parse root for colour
             try:
-                root_str = chord.split(':')[0] if ':' in chord else chord[:2] if len(chord)>1 and chord[1]=='#' else chord[:1]
+                if ':' in chord:
+                    root_str = chord.split(':')[0]
+                elif len(chord) > 1 and chord[1] == '#':
+                    root_str = chord[:2]
+                else:
+                    root_str = chord[:1]
                 root_idx = PITCH_CLASSES.index(root_str) if root_str in PITCH_CLASSES else 0
             except (ValueError, IndexError):
                 root_idx = 0

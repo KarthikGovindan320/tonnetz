@@ -14,9 +14,10 @@ Features computed per chord frame (default 100 ms, 50 ms hop):
   7. key_chroma_context   (12,) — running 2-second chroma window for key estimation
 """
 
-import numpy as np
-from typing import List, Tuple, Optional
 import logging
+from typing import List, Tuple
+
+import numpy as np
 
 from transcription.transcriber import NoteEvent
 
@@ -27,7 +28,8 @@ logger = logging.getLogger(__name__)
 # Key estimation (Krumhansl–Schmuckler)
 # ---------------------------------------------------------------------------
 
-from configs.config import KK_MAJOR, KK_MINOR, PITCH_CLASSES
+from configs.config import KK_MAJOR, KK_MINOR
+
 
 def estimate_key_ks(chroma: np.ndarray) -> Tuple[int, str]:
     """

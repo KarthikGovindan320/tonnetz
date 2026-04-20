@@ -4,9 +4,9 @@ All hyperparameters, paths, and model settings live here.
 """
 
 from dataclasses import dataclass, field
-from typing import List, Optional
-import torch
+from typing import Optional
 
+import torch
 
 # ---------------------------------------------------------------------------
 # Audio constants
@@ -67,7 +67,7 @@ def build_chord_vocab():
     idx2chord = {}
     chord2idx = {}
     i = 0
-    for root_idx, root in enumerate(PITCH_CLASSES):
+    for _root_idx, root in enumerate(PITCH_CLASSES):
         for quality in CHORD_QUALITIES:
             label = f"{root}:{quality}"
             idx2chord[i] = label
@@ -154,7 +154,7 @@ class FeatureConfig:
 
 @dataclass
 class ChordModelConfig:
-    input_dim: int = 12 * 4 + 12 + 1  # 4 chroma variants × 12 + octave_profile_dim + bass
+    input_dim: int = 12 * 5 + 88  # 5 chroma blocks (incl. bass) × 12 + 88-key octave profile = 148
     hidden_dim: int = 512
     num_layers: int = 4
     num_heads: int = 8

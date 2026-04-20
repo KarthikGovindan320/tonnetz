@@ -17,20 +17,21 @@ Usage:
     trainer.train(train_dataset, val_dataset, epochs=50)
 """
 
+import logging
+from pathlib import Path
+from typing import List, Optional
+
 import numpy as np
 import torch
 import torch.nn as nn
-from torch.utils.data import Dataset, DataLoader
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import CosineAnnealingLR
-import logging
-from pathlib import Path
-from typing import List, Optional, Dict
+from torch.utils.data import DataLoader, Dataset
 from tqdm import tqdm
 
-from models.chord_model import ChordEstimationModel
+from configs.config import NO_CHORD_IDX
 from evaluation.metrics import ChordEvaluator
-from configs.config import VOCAB_SIZE, NO_CHORD_IDX, IDX2CHORD
+from models.chord_model import ChordEstimationModel
 
 logger = logging.getLogger(__name__)
 

@@ -22,17 +22,18 @@ Architecture:
 """
 
 import math
-import numpy as np
+from typing import List, Optional, Tuple
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from typing import List, Tuple, Optional
 
 from configs.config import (
-    VOCAB_SIZE, NO_CHORD_IDX, NUM_ROOTS, NUM_QUALITIES, PITCH_CLASSES,
-    CHORD_QUALITIES, CHORD_TEMPLATES, IDX2CHORD, CHORD2IDX
+    NO_CHORD_IDX,
+    NUM_QUALITIES,
+    NUM_ROOTS,
+    VOCAB_SIZE,
 )
-
 
 # ---------------------------------------------------------------------------
 # Positional encoding
@@ -221,6 +222,8 @@ class ChordCRFDecoder(nn.Module):
         # Viterbi forward pass
         viterbi_scores = emissions[:, 0] + self.start_transitions.unsqueeze(0)  # (B, T)
         backpointers   = []
+        # Padded steps point each tag back to itself, so the backtrace passes through them unchanged.
+        identity = torch.arange(self.num_tags, device=emissions.device).expand(batch_size, -1)
 
         for t in range(1, seq_len):
             # (B, cur_tags) = broadcast over prev tags
@@ -232,7 +235,7 @@ class ChordCRFDecoder(nn.Module):
             # Apply mask: if position is invalid, keep previous scores
             active = mask[:, t].unsqueeze(1)
             viterbi_scores = torch.where(active, next_scores, viterbi_scores)
-            backpointers.append(best_tags)
+            backpointers.append(torch.where(active, best_tags, identity))
 
         # End transitions
         viterbi_scores += self.end_transitions.unsqueeze(0)
@@ -245,7 +248,7 @@ class ChordCRFDecoder(nn.Module):
             for bp in reversed(backpointers):
                 tags.append(bp[b, tags[-1]].item())
             tags.reverse()
-            all_tags.append(tags)
+            all_tags.append(tags[: int(mask[b].sum())])
 
         return all_tags
 

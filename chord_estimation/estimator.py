@@ -14,16 +14,20 @@ Two complementary estimators:
    - Key-aware transition prior via Viterbi smoothing
 """
 
+from typing import List, Optional, Tuple
+
 import numpy as np
-import scipy.signal
-from typing import List, Tuple, Optional
 
-from configs.config import (
-    CHORD_TEMPLATES, CHORD_QUALITIES, PITCH_CLASSES, NUM_ROOTS, NUM_QUALITIES,
-    VOCAB_SIZE, NO_CHORD_IDX, IDX2CHORD, CHORD2IDX, MAJOR_TRANSITION_PROBS
-)
 from chord_estimation.features import get_key_at_time
-
+from configs.config import (
+    CHORD2IDX,
+    CHORD_QUALITIES,
+    CHORD_TEMPLATES,
+    IDX2CHORD,
+    NO_CHORD_IDX,
+    NUM_QUALITIES,
+    NUM_ROOTS,
+)
 
 # ---------------------------------------------------------------------------
 # Chord template matrix
@@ -69,7 +73,11 @@ class TemplateChordEstimator:
     """
 
     def __init__(self, no_chord_threshold: float = 0.15):
-        self.templates          = TEMPLATE_MATRIX            # (VOCAB_SIZE, 12)
+        # Unit-length rows make the dot product below a true cosine similarity. With the
+        # sum-normalised rows of TEMPLATE_MATRIX, every chord whose notes are a subset of
+        # the active notes scores the same (a C major triad tied with the C power chord).
+        norms                   = np.linalg.norm(TEMPLATE_MATRIX, axis=1, keepdims=True)
+        self.templates          = TEMPLATE_MATRIX / np.where(norms > 0, norms, 1.0)  # (VOCAB_SIZE, 12)
         self.no_chord_threshold = no_chord_threshold
 
     def estimate_frame(self, chroma: np.ndarray) -> Tuple[int, float]:
@@ -112,7 +120,7 @@ class TemplateChordEstimator:
         """
         results = []
 
-        for i, (feat, t) in enumerate(zip(features, frame_times)):
+        for _i, (feat, t) in enumerate(zip(features, frame_times)):
             # Use velocity_chroma (first 12 features)
             chroma = feat[:12]
 
@@ -219,7 +227,7 @@ class ChordPostProcessor:
         labels  = [p[1] for p in predictions]
         confs   = [p[2] for p in predictions]
 
-        indices = np.array([CHORD2IDX.get(l, NO_CHORD_IDX) for l in labels])
+        indices = np.array([CHORD2IDX.get(label, NO_CHORD_IDX) for label in labels])
         confs_a = np.array(confs)
 
         # 1. Median filter (mode filter on integer labels)

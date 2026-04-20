@@ -5,13 +5,13 @@ Isolates the piano stem from a polyphonic mixture using HTDemucs (6-stem).
 Applies optional pitch-informed Wiener post-filtering and band-pass cleanup.
 """
 
+import logging
+from typing import Tuple
+
 import numpy as np
+import scipy.signal as signal
 import torch
 import torchaudio
-import logging
-from pathlib import Path
-from typing import Tuple, Optional
-import scipy.signal as signal
 
 logger = logging.getLogger(__name__)
 
@@ -172,7 +172,6 @@ class PianoSeparator:
         piano_stem  : (samples,) mono float32
         confidence  : (n_frames,) per-frame confidence scores
         """
-        import torchaudio.functional as F
 
         # Ensure stereo (channels, samples)
         if audio.ndim == 1:

@@ -14,13 +14,11 @@ separated audio by:
 These are optional enhancements; the base pipeline runs without them.
 """
 
-import numpy as np
-import torch
-import torch.nn as nn
 import logging
 import random
-from typing import List, Tuple, Optional
-from pathlib import Path
+from typing import List, Optional, Tuple
+
+import numpy as np
 
 logger = logging.getLogger(__name__)
 
@@ -196,7 +194,7 @@ class ChromaAugmenter:
         Rotate all chroma dimensions by `shift` semitones.
         Consistently shifts chord targets and key root indices.
         """
-        from configs.config import NUM_ROOTS, NUM_QUALITIES, NO_CHORD_IDX
+        from configs.config import NO_CHORD_IDX, NUM_QUALITIES, NUM_ROOTS
 
         # Rotate chroma blocks (dims 0–59: 5 chroma blocks × 12, plus bass at 48-59)
         for block_start in [0, 12, 24, 36, 48]:
@@ -212,10 +210,11 @@ class ChromaAugmenter:
         new_targets = np.full_like(targets, NO_CHORD_IDX)
         valid       = targets != NO_CHORD_IDX
         if valid.any():
-            roots    = targets[valid] % NUM_ROOTS
-            quals    = targets[valid] // NUM_ROOTS
+            # Vocabulary layout (configs.config.build_chord_vocab): idx = root * NUM_QUALITIES + quality
+            roots    = targets[valid] // NUM_QUALITIES
+            quals    = targets[valid] % NUM_QUALITIES
             new_roots = (roots + shift) % NUM_ROOTS
-            new_targets[valid] = new_roots + quals * NUM_ROOTS
+            new_targets[valid] = new_roots * NUM_QUALITIES + quals
 
         # Shift key roots
         new_key_roots = (key_roots + shift) % NUM_ROOTS

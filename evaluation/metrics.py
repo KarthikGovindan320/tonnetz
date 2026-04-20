@@ -15,13 +15,14 @@ Reference format:
 Uses mir_eval.chord when available, falls back to internal implementation.
 """
 
-import numpy as np
 import logging
-from typing import List, Dict, Tuple, Optional
+from typing import List, Optional, Tuple
+
+import numpy as np
 
 from configs.config import (
-    IDX2CHORD, CHORD2IDX, PITCH_CLASSES, CHORD_QUALITIES,
-    NUM_ROOTS, NUM_QUALITIES, NO_CHORD_IDX, MIREX_THIRDS_MAP
+    MIREX_THIRDS_MAP,
+    PITCH_CLASSES,
 )
 
 logger = logging.getLogger(__name__)
@@ -183,16 +184,16 @@ def compute_segmentation_rates(
     pred_bounds = sorted(get_boundaries(pred_segments))
     ref_bounds  = sorted(get_boundaries(ref_segments))
 
-    # For each reference boundary, check if any predicted boundary is within tolerance
-    hits = 0
-    for rb in ref_bounds:
-        for pb in pred_bounds:
-            if abs(pb - rb) <= tolerance:
-                hits += 1
-                break
+    def near(b, others):
+        return any(abs(b - o) <= tolerance for o in others)
 
-    precision = hits / len(pred_bounds) if pred_bounds else 0.0  # 1 - over-seg
-    recall    = hits / len(ref_bounds)  if ref_bounds  else 0.0  # 1 - under-seg
+    # Precision counts predicted boundaries backed by a reference boundary and recall
+    # counts reference boundaries that were found, so both stay within [0, 1].
+    # With no boundaries on a side there is nothing to get wrong on that side.
+    precision = (sum(near(pb, ref_bounds) for pb in pred_bounds) / len(pred_bounds)
+                 if pred_bounds else 1.0)  # 1 - over-seg
+    recall    = (sum(near(rb, pred_bounds) for rb in ref_bounds) / len(ref_bounds)
+                 if ref_bounds else 1.0)   # 1 - under-seg
 
     over_seg  = 1.0 - precision
     under_seg = 1.0 - recall

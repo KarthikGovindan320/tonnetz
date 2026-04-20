@@ -10,11 +10,12 @@ the piano_transcription_inference package installed.
 Output: List[NoteEvent] — each event carries pitch, onset, offset, velocity.
 """
 
-import numpy as np
 import logging
 from dataclasses import dataclass
-from typing import List, Optional, Tuple
+from typing import List
+
 import librosa
+import numpy as np
 
 logger = logging.getLogger(__name__)
 
@@ -100,7 +101,10 @@ class KongTranscriber:
             logger.warning("Using fallback transcriber — accuracy will be significantly lower.")
             return _fallback_transcribe(audio, sr, self.config)
 
-        import tempfile, soundfile as sf, os
+        import os
+        import tempfile
+
+        import soundfile as sf
         # Kong model expects a file path; write temp WAV
         with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as tmp:
             tmp_path = tmp.name
