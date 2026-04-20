@@ -4,48 +4,19 @@ A research-grade pipeline for extracting piano chord sequences from polyphonic a
 
 ## Architecture
 
-```
-x(t)  ──►  HTDemucs-6s Separation  ──►  ŝ_piano(t)
-                (+ Wiener filter)
-                      │
-                      ▼
-         Kong Piano Transcription (AMT)
-                      │
-                      ▼
-         {(pitch, onset, offset, velocity)}
-                      │
-                      ▼
-         Rich Feature Extraction
-           ├── velocity-weighted chroma  (12)
-           ├── duration-weighted chroma  (12)
-           ├── onset-focused chroma      (12)
-           ├── binary chroma             (12)
-           ├── bass pitch class (one-hot)(12)
-           └── octave profile            (88)
-                      │               total: 148-dim
-                      ├── Key Estimator (KK profiles)
-                      │         │
-                      ▼         ▼
-         Key-Conditioned Transformer (4L × 8H × 512)
-                      │
-                      ▼
-         Hierarchical output heads
-           ├── Root  (12)
-           ├── Quality (25)
-           ├── Bass  (13)
-           └── No-chord gate (1)
-                      │
-                      ▼
-         CRF Viterbi Decoder  ◄── learned transition matrix
-                      │
-                      ▼
-         Post-Processing
-           ├── Mode filter (300 ms window)
-           ├── Minimum duration gating (200 ms)
-           └── Confidence thresholding
-                      │
-                      ▼
-              C(t): chord segments
+```mermaid
+flowchart TD
+    A["Mixed Audio x(t)"] --> B["HTDemucs-6s Separation + Wiener Filter"]
+    B --> C["Kong Piano Transcription (AMT)"]
+    C --> D["Note Events: pitch, onset, offset, velocity"]
+    D --> E["148-dim Harmonic Features (4×12 chroma, 12 bass, 88 octave)"]
+    E --> K["Krumhansl-Schmuckler Key Estimator"]
+    E --> T["Key-Conditioned Transformer (4L × 8H × 512)"]
+    K --> T
+    T --> H["Hierarchical Heads: Root (12) · Quality (25) · Bass (13) · No-Chord"]
+    H --> V["CRF Viterbi Decoder (learned transitions)"]
+    V --> P["Post-Processing (300 ms mode filter, 200 ms min duration)"]
+    P --> O["Chord Segments C(t)"]
 ```
 
 ## Installation
